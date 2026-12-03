@@ -9,7 +9,7 @@
 
 ### 快速开始：构建自定义 wheel（Linux py311）
 
-目标是基于钉住的 upstream `261de82d5ab5653907dd216ae3e27384b86d4fda`（0.9.1）source 构建 `ifcopenshell==0.9.1+silolink.6`：
+目标是基于钉住的 upstream `261de82d5ab5653907dd216ae3e27384b86d4fda`（0.9.1）source 构建 `ifcopenshell==0.9.1+silolink.7`：
 
 - Rocky Linux 9 builder，产物要求 GLIBC 2.34+（`manylinux_2_34_x86_64`）
 - upstream `nix/build-all.py`
@@ -53,6 +53,11 @@
 
 `.6` 保留完整转换中均匀的逐面颜色和透明度，即使内核没有逐面材质数组，
 也使用原始面样式覆盖对象样式；混合材质和不完整来源仍按既有规则诊断。
+
+`.7` 确定文件 schema 时忽略 `FILE_SCHEMA` 中空的或只含空白的名称：
+`(('IFC4',''))` 按 IFC4 打开。去掉空名称后不是恰好一个名称时（如
+`((''))`、`(('IFC4','IFC2X3'))`），仍报告不支持的 schema。header 按原样
+保留，不改写。能力名 `blank_schema_identifiers_ignored`。
 
 Python wrapper、geometry/parse 库和 native plugins 必须从同一源码一起
 构建、打包；不可把不同源码修订的二进制、内部 C++ 类型或库混用。
