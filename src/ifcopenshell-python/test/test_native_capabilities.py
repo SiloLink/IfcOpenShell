@@ -18,4 +18,5 @@ def test_capabilities_are_exported_by_the_loaded_binary():
         "partial_geometry_recovery",
         "mapped_occurrence_openings",
         "iterator_logger_retained",
+        "blank_schema_identifiers_ignored",
     } <= ifcopenshell.capabilities

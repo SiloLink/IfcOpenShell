@@ -2381,6 +2381,22 @@ void ifcopenshell::instance_streamer<Reader>::materialize_bypass_types() {
     }
 }
 
+namespace {
+
+// Some exporters pad FILE_SCHEMA with blank names, e.g. (('IFC4','')). A blank
+// name refers to no schema, so only the named entries decide which one applies.
+std::vector<std::string> named_schema_identifiers(const std::vector<std::string>& identifiers) {
+    std::vector<std::string> named;
+    for (const auto& identifier : identifiers) {
+        if (!boost::algorithm::all(identifier, boost::algorithm::is_space())) {
+            named.push_back(identifier);
+        }
+    }
+    return named;
+}
+
+} // namespace
+
 template <typename Reader>
 void ifcopenshell::instance_streamer<Reader>::initialize_header() {
     storage_.file = owner_;
@@ -2392,11 +2408,14 @@ void ifcopenshell::instance_streamer<Reader>::initialize_header() {
     }
 
     auto& header = ensure_header();
-    if (try_parse_header(header, storage_, *lexer_, references_to_resolve_) && header.file_schema().schema_identifiers().size() == 1) {
-        try {
-            schema_ = ifcopenshell::schema_by_name(header.file_schema().schema_identifiers().front());
-            good_ = file_open_status::SUCCESS;
-        } catch (const ifcopenshell::exception&) {
+    if (try_parse_header(header, storage_, *lexer_, references_to_resolve_)) {
+        const auto identifiers = named_schema_identifiers(header.file_schema().schema_identifiers());
+        if (identifiers.size() == 1) {
+            try {
+                schema_ = ifcopenshell::schema_by_name(identifiers.front());
+                good_ = file_open_status::SUCCESS;
+            } catch (const ifcopenshell::exception&) {
+            }
         }
     }
 
@@ -3033,9 +3052,10 @@ void ifcopenshell::impl::in_memory_file_storage::read_from_stream(Reader* s, con
     }
 
     schema = streamer.schema();
-    if (schema == nullptr && schemas.size() == 1) {
+    const auto named_schemas = named_schema_identifiers(schemas);
+    if (schema == nullptr && named_schemas.size() == 1) {
         try {
-            schema = ifcopenshell::schema_by_name(schemas.front());
+            schema = ifcopenshell::schema_by_name(named_schemas.front());
         } catch (const ifcopenshell::exception& e) {
             good_ = file_open_status::UNSUPPORTED_SCHEMA;
             logger_.get().error(e);
